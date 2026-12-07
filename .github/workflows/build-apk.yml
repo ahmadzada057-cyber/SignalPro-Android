@@ -1,57 +1,69 @@
 
-name: Build Signal Pro APK
+name: Auto Extract Project ZIP
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    paths:
+      - 'SIGNAL-PRO-V2-FIXED.zip'
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  extract:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Unzip Android project
+      - name: Extract project ZIP
         run: |
-          mkdir -p source
-          unzip -o SignalPro-Complete.zip -d source
-          PROJECT_DIR=$(dirname "$(find source -name settings.gradle -print -quit)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          ZIP="SIGNAL-PRO-V2-FIXED.zip"
+          TEMP_DIR="$RUNNER_TEMP/project"
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+          if [ ! -f "$ZIP" ]; then
+            echo "ZIP file not found!"
+            exit 1
+          fi
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          mkdir -p "$TEMP_DIR"
+          unzip -q "$ZIP" -d "$TEMP_DIR"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+          SOURCE="$TEMP_DIR"
 
-      - name: Build APK
+          if [ ! -f "$SOURCE/package.json" ]; then
+            COUNT=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d | wc -l)
+            FILES=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type f | wc -l)
+
+            if [ "$COUNT" -eq 1 ] && [ "$FILES" -eq 0 ]; then
+              SOURCE=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            fi
+          fi
+
+          if [ ! -f "$SOURCE/package.json" ]; then
+            echo "package.json not found in ZIP!"
+            exit 1
+          fi
+
+          rsync -a \
+            --exclude='.github/' \
+            --exclude='.git/' \
+            "$SOURCE/" ./
+
+      - name: Commit extracted files
         run: |
-          gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Prepare APK
-        run: |
-          APK=$(find "$PROJECT_DIR" -name app-debug.apk -print -quit)
-          test -n "$APK"
-          cp "$APK" Signal-Pro.apk
+          git add -A
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Signal-Pro-APK
-          path: Signal-Pro.apk
-          if-no-files-found: error
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Auto extract SIGNAL PRO V2 project"
+            git push origin HEAD:main
+          fi
