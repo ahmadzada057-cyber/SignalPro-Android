@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #05080e;
+  --color-panel: #0a1019;
+  --color-panel2: #0f1824;
+  --color-line: #1a2535;
+  --color-muted: #7d8a9c;
+  --color-soft: #aab6c6;
+  --color-up: #16d39a;
+  --color-down: #ff4d6a;
+  --color-gold: #f2b84b;
+  --color-accent: #4f8cff;
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: #e6edf6;
+  height: 100%;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #223046 transparent;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.glow-up {
+  box-shadow: 0 0 0 1px rgba(22, 211, 154, 0.25), 0 0 24px -8px rgba(22, 211, 154, 0.35);
+}
+.glow-down {
+  box-shadow: 0 0 0 1px rgba(255, 77, 106, 0.25), 0 0 24px -8px rgba(255, 77, 106, 0.35);
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+.pulse-dot {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -300px 0; }
+  100% { background-position: 300px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #0d1621 0%, #152133 50%, #0d1621 100%);
+  background-size: 600px 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.fade-in {
+  animation: fade-in 0.25s ease-out;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
